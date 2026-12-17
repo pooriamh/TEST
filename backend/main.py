@@ -8,6 +8,7 @@ from sqlalchemy import or_
 
 import models
 import schemas
+from fastapi.encoders import jsonable_encoder
 from database import engine, get_db
 
 
@@ -33,10 +34,10 @@ app.add_middleware(
 async def validation_exception_handler(request, exc):
     return JSONResponse(
         status_code=400,
-        content={
+        content=jsonable_encoder({
             "detail": "Invalid input data",
             "errors": exc.errors()
-        }
+        })
     )
 
 
