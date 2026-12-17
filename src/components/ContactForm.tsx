@@ -118,7 +118,6 @@ export default function ContactForm({
           <Button
             onClick={() => {
               form.resetFields();
-              onCancel();
             }}
           >
             پاک کردن فرم

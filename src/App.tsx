@@ -34,6 +34,9 @@ export default function App() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
 
   const loadContacts = useCallback(async () => {
@@ -119,36 +122,36 @@ export default function App() {
       }
       setFormOpen(false);
     } catch (error) {
-      messageApi.error(
-        error instanceof Error ? error.message : "ثبت اطلاعات ناموفق بود.",
-      );
+      messageApi.error(error instanceof Error && "ثبت اطلاعات ناموفق بود.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = (contact: Contact) => {
-    Modal.confirm({
-      title: "حذف مخاطب",
-      content: `آیا از حذف «${contact.firstName} ${contact.lastName}» مطمئن هستید؟ این عملیات قابل بازگشت نیست.`,
-      okText: "بله، حذف شود",
-      cancelText: "انصراف",
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          await contactService.remove(contact.contactId);
-          setContacts((current) =>
-            current.filter((item) => item.contactId !== contact.contactId),
-          );
-          messageApi.success("مخاطب حذف شد.");
-        } catch (error) {
-          messageApi.error(
-            error instanceof Error ? error.message : "حذف مخاطب ناموفق بود.",
-          );
-          throw error;
-        }
-      },
-    });
+  const handleDeleteClick = (contact: Contact) => {
+    setSelectedContact(contact);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDelete = async () => {
+    if (!selectedContact) return;
+
+    try {
+      setDeleteLoading(true);
+
+      await contactService.remove(selectedContact.contactId);
+
+      message.success("مخاطب با موفقیت حذف شد");
+
+      setDeleteModalOpen(false);
+      setSelectedContact(null);
+
+      await loadContacts();
+    } catch (error) {
+      message.error("حذف مخاطب با خطا مواجه شد");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   const columns: ColumnsType<Contact> = [
@@ -212,16 +215,18 @@ export default function App() {
           <Tooltip title="ویرایش">
             <Button
               type="text"
+              aria-label="ویرایش مخاطب"
               icon={<EditOutlined />}
               onClick={() => openEdit(record)}
             />
           </Tooltip>
           <Tooltip title="حذف">
             <Button
-              type="text"
               danger
+              type="text"
+              aria-label="حذف مخاطب"
               icon={<DeleteOutlined />}
-              onClick={() => handleDelete(record)}
+              onClick={() => handleDeleteClick(record)}
             />
           </Tooltip>
         </Space>
@@ -232,6 +237,32 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#f7f8fa] px-4 py-8 sm:px-8">
       {contextHolder}
+      <Modal
+        title="حذف مخاطب"
+        open={deleteModalOpen}
+        onCancel={() => {
+          setDeleteModalOpen(false);
+          setSelectedContact(null);
+        }}
+        onOk={handleDelete}
+        okText="حذف"
+        cancelText="انصراف"
+        okButtonProps={{
+          danger: true,
+          loading: deleteLoading,
+        }}
+        cancelButtonProps={{
+          disabled: deleteLoading,
+        }}
+      >
+        <p>
+          آیا از حذف مخاطب{" "}
+          <strong>
+            {selectedContact?.firstName} {selectedContact?.lastName}
+          </strong>{" "}
+          اطمینان دارید؟
+        </p>
+      </Modal>
       <main className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
@@ -256,9 +287,6 @@ export default function App() {
               <h2 className="m-0 text-base font-semibold text-slate-800">
                 فهرست مخاطبین
               </h2>
-              <p className="mb-0 mt-1 text-xs text-slate-400">
-                {contacts.length} مخاطب ثبت شده
-              </p>
             </div>
             <div className="flex w-full gap-2 sm:w-auto">
               <Input
