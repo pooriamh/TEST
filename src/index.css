@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+:root { font-family: Tahoma, Arial, sans-serif; color: #202938; background: #f7f8fa; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+.ant-form-item-label > label { font-weight: 500; }
+.ant-input, .ant-input-affix-wrapper, .ant-input-textarea textarea { border-radius: 9px; }
+.ant-btn { border-radius: 9px; box-shadow: none; }
+.ant-table-wrapper .ant-table { border-radius: 12px; overflow: hidden; }
