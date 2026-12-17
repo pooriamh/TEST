@@ -17,7 +17,7 @@ export const isValidIranPhone = (value: string): boolean => {
 export const requiredNameRule: Rule = {
   validator: async (_, value: string) => {
     if (!value || !value.trim() || !/[\p{L}]/u.test(value.trim())) {
-      throw new Error('نام نمی‌تواند خالی باشد و باید حداقل یک حرف داشته باشد.');
+      throw new Error('باید حداقل یک کاراکتر معتبر داشته باشد.');
     }
   },
 };
