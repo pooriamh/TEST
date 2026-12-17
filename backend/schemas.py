@@ -18,6 +18,13 @@ class ContactBase(BaseModel):
     lastName: str = Field(..., min_length=1, max_length=100)
     phoneNumber: str = Field(..., min_length=10, max_length=20)
     email: EmailStr | None = None
+
+@field_validator("email", mode="before")
+@classmethod
+def validate_email(cls, value):
+    if value == "":
+        return None
+    return value
     address: str | None = None
     description: str | None = None
 
