@@ -1,33 +1,25 @@
 
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, Depends, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 import models
 import schemas
 from database import engine, get_db
 
 
-# ایجاد جدول‌های دیتابیس در صورت نبودن
 models.Base.metadata.create_all(bind=engine)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    yield
-
 
 app = FastAPI(
     title="Contact Management API",
     description="API for managing contacts",
-    version="1.0.0",
-    lifespan=lifespan
+    version="1.0.0"
 )
 
 
-# اجازه ارتباط کلاینت با بک‌اند
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -37,31 +29,71 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=400,
+        content={
+            "detail": "Invalid input data",
+            "errors": exc.errors()
+        }
+    )
+
+
 @app.get("/")
 def home():
     return {"message": "Contact Management API is running!"}
 
 
-# دریافت تمام مخاطبین
 @app.get("/api/contacts", response_model=list[schemas.ContactResponse])
 def get_contacts(db: Session = Depends(get_db)):
     return db.query(models.Contact).order_by(
-        models.Contact.contact_id
+        models.Contact.contactId
     ).all()
 
 
-# افزودن مخاطب جدید
+@app.get("/api/contacts/search", response_model=list[schemas.ContactResponse])
+def search_contacts(
+    db: Session = Depends(get_db),
+    q: str | None = None,
+    query: str | None = None
+):
+    search_term = (q if q is not None else query or "").strip()
+
+    if not search_term:
+        return []
+
+    search_pattern = f"%{search_term}%"
+
+    return db.query(models.Contact).filter(
+        or_(
+            models.Contact.firstName.ilike(search_pattern),
+            models.Contact.lastName.ilike(search_pattern),
+            models.Contact.phoneNumber.ilike(search_pattern)
+        )
+    ).order_by(models.Contact.contactId).all()
+
+
+@app.get("/api/contacts/{contact_id}", response_model=schemas.ContactResponse)
+def get_contact(contact_id: int, db: Session = Depends(get_db)):
+    contact = db.query(models.Contact).filter(
+        models.Contact.contactId == contact_id
+    ).first()
+
+    if not contact:
+        raise HTTPException(status_code=404, detail="Contact not found")
+
+    return contact
+
+
 @app.post(
     "/api/contacts",
     response_model=schemas.ContactResponse,
     status_code=status.HTTP_201_CREATED
 )
-def create_contact(
-    contact: schemas.ContactCreate,
-    db: Session = Depends(get_db)
-):
+def create_contact(contact: schemas.ContactCreate, db: Session = Depends(get_db)):
     existing = db.query(models.Contact).filter(
-        models.Contact.phone_number == contact.phone_number
+        models.Contact.phoneNumber == contact.phoneNumber
     ).first()
 
     if existing:
@@ -79,7 +111,6 @@ def create_contact(
     return new_contact
 
 
-# ویرایش مخاطب
 @app.put(
     "/api/contacts/{contact_id}",
     response_model=schemas.ContactResponse
@@ -90,18 +121,15 @@ def update_contact(
     db: Session = Depends(get_db)
 ):
     existing = db.query(models.Contact).filter(
-        models.Contact.contact_id == contact_id
+        models.Contact.contactId == contact_id
     ).first()
 
     if not existing:
-        raise HTTPException(
-            status_code=404,
-            detail="Contact not found"
-        )
+        raise HTTPException(status_code=404, detail="Contact not found")
 
     duplicate = db.query(models.Contact).filter(
-        models.Contact.phone_number == contact.phone_number,
-        models.Contact.contact_id != contact_id
+        models.Contact.phoneNumber == contact.phoneNumber,
+        models.Contact.contactId != contact_id
     ).first()
 
     if duplicate:
@@ -119,21 +147,14 @@ def update_contact(
     return existing
 
 
-# حذف مخاطب
 @app.delete("/api/contacts/{contact_id}", status_code=204)
-def delete_contact(
-    contact_id: int,
-    db: Session = Depends(get_db)
-):
+def delete_contact(contact_id: int, db: Session = Depends(get_db)):
     existing = db.query(models.Contact).filter(
-        models.Contact.contact_id == contact_id
+        models.Contact.contactId == contact_id
     ).first()
 
     if not existing:
-        raise HTTPException(
-            status_code=404,
-            detail="Contact not found"
-        )
+        raise HTTPException(status_code=404, detail="Contact not found")
 
     db.delete(existing)
     db.commit()

@@ -1,18 +1,27 @@
 
 import re
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    field_validator,
+    ConfigDict
+)
 
 
 class ContactBase(BaseModel):
-    first_name: str = Field(..., min_length=1, max_length=100)
-    last_name: str = Field(..., min_length=1, max_length=100)
-    phone_number: str = Field(..., min_length=10, max_length=20)
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
+    firstName: str = Field(..., min_length=1, max_length=100)
+    lastName: str = Field(..., min_length=1, max_length=100)
+    phoneNumber: str = Field(..., min_length=10, max_length=20)
     email: EmailStr | None = None
     address: str | None = None
     description: str | None = None
 
-    @field_validator("first_name", "last_name")
+    @field_validator("firstName", "lastName")
     @classmethod
     def validate_names(cls, value):
         value = value.strip()
@@ -20,14 +29,12 @@ class ContactBase(BaseModel):
             raise ValueError("Name cannot be empty")
         return value
 
-    @field_validator("phone_number")
+    @field_validator("phoneNumber")
     @classmethod
     def validate_phone(cls, value):
         value = value.strip()
-
         if not re.fullmatch(r"09\d{9}", value):
             raise ValueError("Invalid Iranian mobile number")
-
         return value
 
 
@@ -40,6 +47,4 @@ class ContactUpdate(ContactBase):
 
 
 class ContactResponse(ContactBase):
-    contact_id: int
-
-    model_config = ConfigDict(from_attributes=True)
+    contactId: int
