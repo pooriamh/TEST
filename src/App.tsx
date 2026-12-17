@@ -235,16 +235,9 @@ export default function App() {
       <main className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-              <TeamOutlined className="text-xl" />
-            </div>
+            <TeamOutlined className="text-xl" />
             <div>
-              <h1 className="m-0 text-xl font-bold text-slate-800">
-                مدیریت مخاطبین
-              </h1>
-              <p className="mb-0 mt-1 text-sm text-slate-500">
-                اطلاعات مخاطبین خود را ساده و سریع مدیریت کنید.
-              </p>
+              <h1 className="m-0 text-xl font-bold text-slate-800">مخاطبین</h1>
             </div>
           </div>
           <Button
@@ -334,9 +327,6 @@ export default function App() {
             scroll={{ x: 700 }}
           />
         </section>
-        <footer className="mt-5 text-center text-xs text-slate-400">
-          سامانه مدیریت مخاطبین · نسخه آموزشی
-        </footer>
       </main>
 
       <ContactForm

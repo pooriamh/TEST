@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
-:root { font-family: Tahoma, Arial, sans-serif; color: #202938; background: #f7f8fa; font-synthesis: none; text-rendering: optimizeLegibility; }
+@font-face {
+  font-family: "shabnam";
+  src: url("./assets/fonts/shabnam.ttf");
+}
+
+:root { font-family: shabnam, sans-serif; color: #202938; background: #f7f8fa; font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 .ant-form-item-label > label { font-weight: 500; }

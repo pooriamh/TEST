@@ -15,7 +15,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         token: {
           colorPrimary: "#2563eb",
           borderRadius: 9,
-          fontFamily: "Tahoma, Arial, sans-serif",
+          fontFamily: "shabnam, sans-serif",
         },
       }}
     >
